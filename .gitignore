@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+modelos/.deepface/
+fotos/fotoCamara.png
+
+
+# Agentes
+.agents/
