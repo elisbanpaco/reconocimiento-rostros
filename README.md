@@ -101,3 +101,65 @@ pero no son una prueba de rendimiento a gran escala ni calibran el umbral para 1
 
 Definiciones: [NIST, verificación 1:1](https://pages.nist.gov/frvt/html/frvt11.html)
 y [NIST, identificación 1:N](https://pages.nist.gov/frvt/html/frvt1N.html).
+
+## 04: MTCNN, YOLO facial, RetinaFace y MediaPipe
+
+```bash
+uv run 04_detectores_faciales.py
+```
+
+Utiliza modelos preentrenados, sin entrenar ni reconocer identidades:
+
+| Detector | Funcionamiento | Implementación usada |
+| --- | --- | --- |
+| MTCNN | P-Net propone, R-Net filtra y O-Net refina | Cascada de tres redes, ONNX |
+| YOLO | Predicción conjunta de cajas y puntuaciones | YOLOv8n-face, ONNX, entrenado para rostros |
+| RetinaFace | Predicción conjunta de rostros y puntos faciales | RetinaFace con ResNet50, ONNX |
+| MediaPipe Face Detector | Detector ligero BlazeFace | BlazeFace short-range, API Tasks en modo IMAGE |
+
+RetinaFace y BlazeFace son alternativas de una etapa para sustituir a MTCNN.
+No convierten las tres redes de MTCNN en una red de una etapa. Una pasada
+no significa una sola capa ni ausencia de preprocesamiento, escalas internas
+o posprocesamiento. El tiempo observado no demuestra la arquitectura.
+
+Se usan `obama.jpg` (frontal), `obama_girado.jpg` (vista girada, no perfil completo)
+y `grupo.jpg` (dos rostros). La vista girada es un recorte real de `obama2.jpg`,
+filas 130:700 y columnas 100:560, para excluir un rostro parcial y borroso del fondo.
+`grupo.jpg` viene de [two_people.jpg](https://github.com/ageitgey/face_recognition/blob/master/examples/two_people.jpg).
+El [modelo oficial BlazeFace](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite)
+está guardado en `modelos/blazeface.tflite`; los otros pesos se descargan automáticamente
+en `modelos/.deepface/weights/` durante la primera ejecución.
+
+Cada imagen se entrega a los cuatro detectores con el mismo tamaño, de lado mayor
+640 píxeles. Cada implementación mantiene su resolución interna y sus umbrales
+predeterminados; MediaPipe usa confianza mínima 0.5. Tras un calentamiento por foto,
+se mide la mediana de tres detecciones, incluyendo preprocesamiento y posprocesamiento.
+Se excluyen lectura, carga de modelos, descargas y dibujo. No se alinean rostros ni
+se calculan embeddings de identidad.
+
+En `resultados_04/` se guardan tres comparaciones visuales y `mediciones.csv`.
+Cada cuadrícula coloca MTCNN y YOLO arriba, RetinaFace y MediaPipe abajo.
+Las cajas son verdes y los puntos disponibles son rojos. Los adaptadores MTCNN y
+YOLO usados exponen solo los ojos, aunque estos modelos predicen cinco puntos;
+RetinaFace expone cinco y MediaPipe seis.
+Las cantidades esperadas son 1, 1 y 2. Coincidir en cantidad no garantiza que las cajas
+sean correctas: deben revisarse visualmente. Esta muestra no estima precisión general
+ni permite atribuir las diferencias de velocidad únicamente al número de etapas.
+
+Resultados observados en CPU (mediana de las tres medianas por fotografía):
+
+| Detector | Tiempo | Revisión visual de las tres imágenes |
+| --- | --- | --- |
+| MTCNN | 272.06 ms | Encuentra los cuatro rostros principales, pero añade una detección en el fondo de la foto frontal |
+| YOLOv8n-face | 113.67 ms | Localiza los cuatro rostros principales sin detecciones adicionales |
+| RetinaFace ResNet50 | 2123.14 ms | Localiza los cuatro rostros principales sin detecciones adicionales |
+| BlazeFace short-range | 5.17 ms | Localiza los cuatro rostros principales sin detecciones adicionales |
+
+Se revisaron visualmente las tres cuadrículas. RetinaFace fue más lento que MTCNN
+en esta ejecución pese a ser de una etapa: el backbone, las resoluciones internas
+y la implementación también influyen. Estos tiempos son de esta máquina y muestra.
+
+Fuentes: [MTCNN](https://arxiv.org/abs/1604.02878),
+[YOLO](https://www.cv-foundation.org/openaccess/content_cvpr_2016/html/Redmon_You_Only_Look_CVPR_2016_paper.html),
+[RetinaFace](https://arxiv.org/abs/1905.00641)
+y [MediaPipe Face Detector](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector).

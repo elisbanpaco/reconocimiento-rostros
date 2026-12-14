@@ -1,0 +1,13 @@
+foto,detector,detectados,esperados,mediana_ms
+obama.jpg,MTCNN,2,1,290.04
+obama_girado.jpg,MTCNN,1,1,328.85
+grupo.jpg,MTCNN,2,2,309.24
+obama.jpg,YOLO-face,1,1,88.09
+obama_girado.jpg,YOLO-face,1,1,99.78
+grupo.jpg,YOLO-face,2,2,63.34
+obama.jpg,RetinaFace,1,1,2071.55
+obama_girado.jpg,RetinaFace,1,1,1955.4
+grupo.jpg,RetinaFace,2,2,2866.02
+obama.jpg,MediaPipe,1,1,5.44
+obama_girado.jpg,MediaPipe,1,1,4.63
+grupo.jpg,MediaPipe,2,2,4.48
