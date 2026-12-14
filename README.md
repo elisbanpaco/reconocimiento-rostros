@@ -65,3 +65,39 @@ Fuentes originales:
 - [DeepFace, sección 4.2](https://www.cv-foundation.org/openaccess/content_cvpr_2014/papers/Taigman_DeepFace_Closing_the_2014_CVPR_paper.pdf).
 - [FaceNet, sección 3.1](https://openaccess.thecvf.com/content_cvpr_2015/papers/Schroff_FaceNet_A_Unified_2015_CVPR_paper.pdf).
 - [Biblioteca DeepFace](https://github.com/serengil/deepface).
+
+## 03: Verificación frente a reconocimiento
+
+```bash
+uv run 03_verificacion_vs_reconocimiento.py
+```
+
+Se reutilizan FaceNet y las fotos reales descargadas para el ejercicio 02.
+
+| Etapa | Verificación 1:1 | Reconocimiento o identificación 1:N |
+| --- | --- | --- |
+| Leer la foto, detectar, alinear, normalizar y representar el rostro | Compartida | Compartida |
+| Elegir referencias | Identidad declarada: Obama | Galería: Obama y Biden |
+| Comparar | Una distancia | Una distancia por persona en esta búsqueda exhaustiva |
+| Decidir | Aceptar o rechazar la identidad declarada | Elegir la menor distancia y aceptar su identidad o devolver desconocido |
+
+Las representaciones de la galería se calculan antes de consultar. La foto Obama2
+se representa una sola vez y se usa en ambos casos. El programa mide por separado
+el procesamiento común y la comparación; muestra la mediana de cinco tandas
+de 1000 consultas para reducir ruido al medir operaciones de microsegundos.
+Evalúa aceptación, rechazo, identificación y persona ausente de la galería.
+
+Ejecución observada: procesamiento común de 318.48 ms, comparación 1:1 de
+4.45 µs y búsqueda entre dos identidades de 7.09 µs. Las cuatro comprobaciones
+pasaron. Los tiempos dependen del equipo y de la ejecución; no se exige que
+el reconocimiento sea más lento como condición de éxito.
+
+Con vectores de dimensión `d`, la comparación 1:1 cuesta O(d) y esta búsqueda
+exhaustiva cuesta O(N·d), más la selección del mejor candidato. Esa búsqueda
+adicional explica el mayor trabajo; no hace falta volver a procesar N fotografías.
+El reconocimiento no siempre tarda más en cualquier implementación: índices,
+vectorización y hardware cambian los tiempos. Dos identidades ilustran el flujo,
+pero no son una prueba de rendimiento a gran escala ni calibran el umbral para 1:N.
+
+Definiciones: [NIST, verificación 1:1](https://pages.nist.gov/frvt/html/frvt11.html)
+y [NIST, identificación 1:N](https://pages.nist.gov/frvt/html/frvt1N.html).
