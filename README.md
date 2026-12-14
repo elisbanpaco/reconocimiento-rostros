@@ -163,3 +163,57 @@ Fuentes: [MTCNN](https://arxiv.org/abs/1604.02878),
 [YOLO](https://www.cv-foundation.org/openaccess/content_cvpr_2016/html/Redmon_You_Only_Look_CVPR_2016_paper.html),
 [RetinaFace](https://arxiv.org/abs/1905.00641)
 y [MediaPipe Face Detector](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector).
+
+## 05: DeepFace como componente de un control de acceso
+
+```bash
+uv run 05_acceso_anti_spoofing.py
+```
+
+Se usa la biblioteca `deepface` de Sefik Ilkin Serengil, con FaceNet para identidad
+y Fasnet/MiniFASNet para detección de ataques de presentación (PAD). Los modelos
+se ejecutan en CPU mediante ONNX, sin instalar TensorFlow ni PyTorch.
+No se necesitan predicciones de edad, emoción, género o raza para decidir el acceso;
+esos atributos no prueban identidad ni autenticidad.
+
+Flujo del ejemplo: leer captura → detectar rostro y ejecutar PAD → exigir un único
+rostro y PAD aceptado → representar el rostro con FaceNet → comparar con la referencia
+autorizada. Solo se permite cuando pasan PAD e identidad. Ante ausencia de rostro,
+varios rostros, archivo inválido o fallo del modelo, se deniega. El rostro ya detectado
+se reutiliza para extraer el embedding. El ejemplo imprime la decisión y no controla GPIO.
+
+Las tres capturas son muestras del [proyecto original Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/tree/master/images/sample):
+
+| Archivo local | Archivo original | Caso | Resultado observado |
+| --- | --- | --- | --- |
+| `real.jpg` | `image_T1.jpg` | Captura genuina, control positivo | PAD aceptado y acceso permitido, distancia 0.000 |
+| `ataque_foto.jpg` | `image_F1.jpg` | Presentación de una fotografía impresa | PAD rechazado y acceso denegado, puntaje 0.586 |
+| `ataque_pantalla.jpg` | `image_F2.jpg` | Presentación mediante pantalla | PAD rechazado y acceso denegado, puntaje 0.989 |
+
+Sin PAD, FaceNet acepta el rostro de la pantalla como la identidad registrada:
+distancia 0.244, menor que el umbral 0.4. Al exigir también PAD, esa misma captura
+se rechaza. El programa muestra ambas decisiones sin usar el resultado sin PAD
+para autorizar acceso. Esto ilustra un ataque de presentación, no un deepfake.
+
+Se obtuvieron 3/3 decisiones esperadas y se comprobó mediante `assert` que un archivo
+inexistente y una imagen con varios rostros no permiten acceso. El puntaje PAD es el
+de la clase elegida por el modelo, no una probabilidad calibrada de que la persona esté viva.
+El control positivo usa la misma captura para registro y consulta; comprueba la integración,
+pero no mide la precisión con otra captura de la persona.
+
+**Esto no resuelve por sí solo las identidades sintéticas ni los deepfakes.** Una identidad
+sintética puede entrar por un registro no validado; hacer matching después no demuestra
+que el registro corresponda a una identidad legítima. PAD busca ataques presentados ante
+la cámara, como impresiones y pantallas. No equivale a un detector universal de imágenes
+generadas, face swaps, vídeos manipulados o inyección digital que evita la cámara.
+Estas muestras no contienen deepfakes; no se ha evaluado su detección.
+
+En un sistema embebido se deben validar el registro, el origen de la captura y el dispositivo,
+calibrar los umbrales con la cámara real y evaluar ataques y usuarios genuinos por separado.
+Según el riesgo pueden añadirse un reto aleatorio, un segundo factor o sensores de profundidad/IR;
+ninguno garantiza por sí solo resistencia universal a deepfakes. Hace falta medir latencia,
+RAM y consumo en la placa objetivo. El ejemplo solo se ejecutó en este equipo Linux,
+sin evaluar una placa embebida, una cerradura ni ataques digitales.
+
+Fuentes: [DeepFace, anti-spoofing](https://github.com/serengil/deepface#face-anti-spoofing)
+y [limitaciones de Silent-Face-Anti-Spoofing](https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/blob/master/README_EN.md).
