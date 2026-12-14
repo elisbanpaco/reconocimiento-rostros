@@ -1,3 +1,18 @@
+## Preparación de los modelos locales
+
+Los pesos descargados y los resultados generados no se versionan. DeepFace descarga
+sus modelos automáticamente. Para YuNet, SFace y BlazeFace, ejecutar desde la raíz:
+
+```bash
+mkdir -p modelos
+curl -fL https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx -o modelos/yunet.onnx
+curl -fL https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx -o modelos/sface.onnx
+curl -fL https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite -o modelos/blazeface.tflite
+```
+
+El ejercicio 04 regenera sus imágenes y mediciones dentro de `resultados_04/`.
+La captura personal `fotos/fotoCamara.png` permanece exclusivamente en el equipo local.
+
 ## 01: Verificación facial con fotografías reales
 
 ```bash

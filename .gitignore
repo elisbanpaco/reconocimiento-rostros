@@ -1,8 +1,19 @@
+# Python y entornos locales
 __pycache__/
+*.py[cod]
 .venv/
-modelos/.deepface/
-fotos/fotoCamara.png
+.pytest_cache/
+.ruff_cache/
 
+# Descargas y resultados regenerables
+/modelos/
+/resultados_*/
+/fotos/fotoCamara.png
 
-# Agentes
+# Configuración local y credenciales
 .agents/
+.codex/
+.aws/
+.env
+.env.*
+!.env.example
